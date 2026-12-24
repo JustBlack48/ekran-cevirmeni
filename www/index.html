@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Irgat</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<svg hidden><defs>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h11M4 17h16"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3.5L9 5.5h6L16.500 8H20v11H4z"/><circle cx="12" cy="13.200" r="3.400"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.500"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-img" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 2.500-2.500L20 17"/></symbol>
+<symbol id="i-flip" viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 14.500-2.500M20 14a8 8 0 0 1-14.500 2.500M19 3.500v4.500h-4.500M5 20.500V16h4.500"/></symbol>
+<symbol id="i-say" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</defs></svg>
+
+<div id="app" hidden>
+  <header>
+    <button class="ic" id="bMenu" aria-label="Sohbetler"><svg><use href="#i-menu"/></svg></button>
+    <h1>Irgat</h1>
+    <button class="ic" id="bNew" aria-label="Yeni sohbet"><svg><use href="#i-plus"/></svg></button>
+    <button class="ic" id="bSet" aria-label="Ayarlar"><svg><use href="#i-gear"/></svg></button>
+  </header>
+  <main id="log" aria-live="polite"></main>
+  <footer>
+    <div id="att" hidden><img alt="Eklenen fotoğraf"><button class="ic" id="bAttX" aria-label="Fotoğrafı kaldır"><svg><use href="#i-x"/></svg></button></div>
+    <div class="bar" id="bar">
+      <button class="ic" id="bCam" aria-label="Kamerayı aç"><svg><use href="#i-cam"/></svg></button>
+      <button class="ic" id="bImg" aria-label="Fotoğraf seç"><svg><use href="#i-img"/></svg></button>
+      <textarea id="inp" rows="1" placeholder="Irgat'a yaz" aria-label="Mesaj"></textarea>
+      <button class="ic go" id="bGo" aria-label="Konuş"><svg><use href="#i-mic"/></svg></button>
+    </div>
+    <input type="file" id="file" accept="image/*" hidden>
+  </footer>
+</div>
+
+<section id="cam" hidden aria-label="Kamera">
+  <video id="vid" autoplay playsinline muted></video>
+  <div class="ctop">
+    <button class="ic" id="bCamX" aria-label="Kamerayı kapat"><svg><use href="#i-x"/></svg></button>
+    <span class="live">Kamera açık</span>
+    <button class="ic" id="bFlip" aria-label="Kamerayı çevir"><svg><use href="#i-flip"/></svg></button>
+  </div>
+  <div class="cbot">
+    <div id="cAns" hidden></div>
+    <div class="bar">
+      <textarea id="cInp" rows="1" placeholder="Gördüğünü sor" aria-label="Kameraya soru"></textarea>
+      <button class="ic go" id="cGo" aria-label="Konuş"><svg><use href="#i-mic"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<div id="rec" hidden role="status"><button class="ic" id="recX" aria-label="Kaydı iptal et"><svg><use href="#i-x"/></svg></button>
+  <div class="wave" id="wave"></div><span id="recT">Dinliyorum</span>
+  <button class="ic go" id="recGo" aria-label="Kaydı gönder"><svg><use href="#i-send"/></svg></button></div>
+
+<div id="scrim" hidden></div>
+<aside id="side" hidden><h2>Sohbetler</h2><div id="chats"></div></aside>
+<aside id="set" hidden>
+  <div class="sh"><h2>Ayarlar</h2><button class="ic" id="bSetX" aria-label="Ayarları kapat"><svg><use href="#i-x"/></svg></button></div>
+  <label>Sana nasıl hitap etsin?<input id="sName" autocomplete="off" placeholder="Adın"></label>
+  <label class="row"><span>Cevapları her zaman sesli oku<small>Kapalıyken yalnızca sesli sorduklarını okur</small></span><input type="checkbox" id="sVoice"></label>
+  <h3>Hafıza</h3><p class="hint">Irgat bunları her sohbette bilir. Bilgiler bu cihazda durur, soru sorduğunda Gemini'ye gider.</p>
+  <ul id="mem"></ul>
+  <form id="memF" class="inl"><input id="memI" placeholder="Hatırlanacak bir şey yaz" autocomplete="off"><button>Ekle</button></form>
+  <h3>Gemini anahtarı</h3>
+  <form id="keyF" class="inl"><input id="keyI" type="password" placeholder="Yeni anahtar" autocomplete="off"><button>Değiştir</button></form>
+  <button class="danger" id="bWipe">Tüm sohbetleri sil</button>
+</aside>
+
+<section id="hi" hidden>
+  <img class="mark" src="logo.svg" alt="">
+  <h1>Irgat işe hazır.</h1>
+  <p>Çalışması için ücretsiz bir Gemini anahtarı gerekiyor. Bir kez girersin, bu cihazda kalır.</p>
+  <ol><li>Google AI Studio'yu aç, Google hesabınla gir.</li><li>Anahtar oluştur ve kopyala. Kart ekleme, faturalandırmayı açma.</li><li>Anahtarı aşağıya yapıştır.</li></ol>
+  <a class="btn alt" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio'yu aç</a>
+  <form id="hiF"><input id="hiK" type="password" placeholder="Gemini anahtarı" aria-label="Gemini anahtarı" autocomplete="off"><button class="btn">Başla</button></form>
+  <p id="hiE" class="err" role="alert"></p>
+  <p class="hint">Ücretsiz kullanımda Google, gönderdiklerini ürünlerini geliştirmek için kullanabilir. Şifre, kimlik ve kart bilgisi paylaşma.</p>
+</section>
+<div id="toast" role="status"></div>
+<script src="app.js"></script></body></html>
