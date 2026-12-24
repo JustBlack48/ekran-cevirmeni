@@ -84,7 +84,7 @@ async function send({ text = '', pic = null, audio = null, fromCam = false }) {
     return p;
   };
   try {
-    const p = show(await ask({ key: S.key, system: system(), contents: body, signal: ctl.signal, onText: t => show(t, false) }), true);
+    const p = show(await ask({ key: S.key, system: system(), contents: body, signal: ctl.signal, onText: t => show(t, false), onStatus: t => { const h = `<div class="dots"><i></i><i></i><i></i></div><p class="kept">${esc(t)}</p>`; ae.innerHTML = h; if (fromCam) box.innerHTML = h; } }), true);
     a.kept = p.keep.filter(k => !S.memory.includes(k)); S.memory.push(...a.kept); a.text = a.text || 'Tamam, aklımda.';
     if (fromCam) box.innerHTML = `<div class="t">${md(a.text)}</div>`;
     c.msgs.push(a); if (audio || S.voice) say(a.text);

@@ -26,7 +26,7 @@ jobs:
       - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
         working-directory: android
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk Irgat.apk
-      - run: gh release create "irgat-0.1.${{ github.run_number }}" Irgat.apk --latest --title "Irgat 0.1.${{ github.run_number }}" --notes "Irgat.apk dosyasını indirip kur."
+      - run: gh release create "irgat-0.2.${{ github.run_number }}" Irgat.apk --latest --title "Irgat 0.2.${{ github.run_number }}" --notes "Irgat.apk dosyasını indirip kur."
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
