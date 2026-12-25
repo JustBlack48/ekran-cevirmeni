@@ -22,7 +22,7 @@ jobs:
         env:
           KS: ${{ secrets.IRGAT_KEYSTORE }}
         run: |
-          if [ -n "$KS" ]; then echo "$KS" | base64 -di > android/app/irgat.keystore; echo "IMZA kalici"
+          if [ -n "$KS" ]; then echo "$KS" | base64 -di > android/app/irgat.keystore; echo "IMZA kalici (gizli anahtardan)"
           else echo "IMZA gecici"; fi
       - name: Gemini izin kontrolu
         run: |
