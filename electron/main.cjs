@@ -43,6 +43,15 @@ app.whenReady().then(async () => {
     const r = await net.fetch(u, { credentials: 'omit', signal: AbortSignal.timeout(9000) }); if (!r.ok) throw new Error('HTTP ' + r.status);
     return (await r.text()).slice(0, 3e6);
   });
+  // Yalnızca İndirilenler'deki, Irgat'ın ürettiği türden dosyalar kaydedilir ve açılır.
+  const DL = app.getPath('downloads'), OKX = /\.(xlsx|docx|pptx|pdf|csv|txt|md|html|json|xml|srt|ics)$/i;
+  const mine = p => { const f = path.resolve(String(p)); if (path.dirname(f) !== path.resolve(DL) || !OKX.test(f)) throw new Error('Uygun değil'); if (!fs.existsSync(f)) throw new Error('YOK'); return f; };
+  ipcMain.handle('save', (_, name, data) => {
+    const n = path.basename(String(name)); if (!OKX.test(n)) throw new Error('Uygun değil'); const e = path.extname(n), b = n.slice(0, -e.length); fs.mkdirSync(DL, { recursive: true });
+    for (let i = 1; ; i++) { const f = path.join(DL, i > 1 ? `${b} (${i})${e}` : n); try { fs.writeFileSync(f, Buffer.from(data), { flag: 'wx' }); return f; } catch (x) { if (x.code !== 'EEXIST' || i > 500) throw x; } }
+  });
+  ipcMain.handle('open', async (_, p) => { const r = await shell.openPath(mine(p)); if (r) throw new Error(r); });
+  ipcMain.handle('reveal', (_, p) => shell.showItemInFolder(mine(p)));
   ipcMain.handle('show', show);
   ipcMain.handle('login', (_, v) => { if (typeof v === 'boolean') app.setLoginItemSettings({ openAtLogin: v, args: ['--hidden'] }); return app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin; });
   create(); require('./guncelle.cjs')(win, () => { quitting = true; }, process.argv.includes('--smoke-update'));

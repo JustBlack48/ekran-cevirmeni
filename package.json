@@ -1,10 +1,10 @@
 {
   "name": "irgat",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/app.js --bundle --minify --format=iife --target=chrome100 --outfile=www/app.js && esbuild electron/guncelle.src.cjs --bundle --platform=node --external:electron --minify --outfile=electron/guncelle.cjs",
+    "build": "esbuild src/app.js --bundle --minify --format=iife --target=chrome100 --outfile=www/app.js && esbuild electron/guncelle.src.cjs --bundle --platform=node --external:electron --minify --outfile=electron/guncelle.cjs && esbuild src/uret.js --bundle --minify --format=iife --target=chrome100 --define:global=globalThis --external:node:* --external:fs --external:https --outfile=www/uret.js",
     "exe": "electron-builder --win --publish never"
   },
   "dependencies": {
@@ -13,7 +13,10 @@
     "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.1",
     "@capacitor/local-notifications": "^9.0.1",
+    "docx": "^9.21.0",
     "fflate": "^0.8.4",
+    "pdfmake": "^0.3.16",
+    "pptxgenjs": "^4.0.1",
     "read-excel-file": "^9.3.32",
     "write-excel-file": "^4.1.23"
   },

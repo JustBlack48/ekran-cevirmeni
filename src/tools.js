@@ -1,6 +1,7 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { query, norm } from './table.js';
 import { parts, part } from './files.js';
+import { create } from './save.js';
 const PC = window.irgat, native = Capacitor.isNativePlatform(), q = encodeURIComponent;
 
 async function get(url) {
@@ -18,6 +19,19 @@ const SKY = { 0: 'açık', 1: 'çoğunlukla açık', 2: 'parçalı bulutlu', 3: 
 const S = (d, e) => ({ type: 'STRING', description: d, ...(e ? { enum: e } : {}) });
 const pickDoc = (files, name, k) => { const L = files.filter(f => f[k]); return (name && L.find(f => norm(f.name).includes(norm(name)))) || L.at(-1); };
 const T = {
+  dosya_olustur: {
+    say: 'Dosyayı hazırlıyorum', desc: 'Gerçek dosya oluşturup kullanıcının cihazına kaydeder: Excel, Word, PowerPoint, PDF, CSV, metin, HTML, JSON, XML, altyazı, takvim. Kullanıcı bir şeyi dosya yapmanı, aktarmanı ya da rapor, sunum, dilekçe, CV, tablo dosyası hazırlamanı isterse kullan. İçeriğin tamamını yaz, kısaltma.',
+    args: { tur: S('Dosya türü', ['xlsx', 'docx', 'pptx', 'pdf', 'csv', 'txt', 'md', 'html', 'json', 'xml', 'srt', 'ics']), ad: S('Uzantısız dosya adı'), baslik: S('Belge ya da sunum başlığı. Dilekçe ve mektupta boş bırak.'), renk: S('İsteğe bağlı ana renk, ör. #1F4A37'),
+      icerik: S('docx, pdf, html, txt, md ve diğer metin türleri için içerik. docx ve pdf markdown kabul eder: # başlık, liste, | tablo |, **kalın**. Sağa yaslı satır "-> metin", ortalı satır "-> metin <-", yeni sayfa "\\pagebreak".'),
+      kaynak: S('Son tablo_sorgula sonucunun bütün satırlarını dosyaya koymak için son_sorgu. O zaman satırları yazma.', ['son_sorgu']),
+      sayfalar: { type: 'ARRAY', description: 'xlsx ve csv için sayfalar', items: { type: 'OBJECT', properties: { ad: S('Sayfa adı'), basliklar: { type: 'ARRAY', items: { type: 'STRING' } }, satirlar: { type: 'ARRAY', description: 'Başlık 1. satırdır, veriler 2. satırdan başlar. Formül = ile başlar, ör. =SUM(B2:B18)', items: { type: 'ARRAY', items: { type: 'STRING' } } } }, required: ['basliklar', 'satirlar'] } },
+      slaytlar: { type: 'ARRAY', description: 'pptx için slaytlar. Her slaytta tek fikir, en fazla 6 kısa madde. Uygun yerde tablo veya grafik kullan; sayı uydurma.', items: { type: 'OBJECT', properties: { tur: S('Slayt türü', ['kapak', 'bolum', 'madde', 'vurgu']), baslik: S('Slayt başlığı'), alt_baslik: S('Kapak, bölüm ve vurgu için'), maddeler: { type: 'ARRAY', items: { type: 'STRING' } }, sol_baslik: S('İki sütunluysa sol sütun başlığı'), sag_baslik: S('Sağ sütun başlığı'), sag_maddeler: { type: 'ARRAY', description: 'İki sütunlu slayt için sağ sütun', items: { type: 'STRING' } }, notlar: S('Konuşmacı notu'),
+        tablo: { type: 'OBJECT', properties: { basliklar: { type: 'ARRAY', items: { type: 'STRING' } }, satirlar: { type: 'ARRAY', items: { type: 'ARRAY', items: { type: 'STRING' } } } } }, grafik: { type: 'OBJECT', properties: { tur: S('Grafik türü', ['sutun', 'cubuk', 'cizgi', 'pasta']), etiketler: { type: 'ARRAY', items: { type: 'STRING' } }, seriler: { type: 'ARRAY', items: { type: 'OBJECT', properties: { ad: S('Seri adı'), degerler: { type: 'ARRAY', items: { type: 'NUMBER' } } } } } } } }, required: ['baslik'] } } }, need: ['tur', 'ad'],
+    async run(a, { table }) {
+      if (a.kaynak === 'son_sorgu') { if (!table) return { data: { hata: 'Önce tablo_sorgula ile sonuç al' } }; a = { ...a, sayfalar: [{ ad: a.sayfalar?.[0]?.ad || 'Liste', basliklar: table[0], satirlar: table.slice(1) }] }; }
+      try { const file = await create(a); return { data: { durum: 'Dosya kaydedildi', ad: file.name }, file }; } catch (e) { console.error(e); return { data: { hata: 'Dosya oluşturulamadı: ' + e.message } }; }
+    }
+  },
   tablo_sorgula: {
     say: 'Dosyanın tamamını tarıyorum', desc: 'Kullanıcının eklediği Excel/CSV dosyasının BÜTÜN satırlarını cihazda tarar: süzer, kesin sayar, toplar, gruplar, satır listeler. Türkçe harf ve büyük/küçük harf farkı önemsizdir.',
     args: { dosya: S('Dosya adı. Boşsa son eklenen.'), sayfa: S('Sayfa adı. Boşsa ilk dolu sayfa.'), baslik_satiri: S('Başlık yanlış algılandıysa Excel satır numarası, başlık yoksa 0'),

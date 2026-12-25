@@ -31,7 +31,7 @@ export function md(src) {
     if (l.includes('|') && /^\s*\|?[\s:|-]*-[\s:|-]*$/.test(L[i + 1] || '') && L[i + 1].includes('|')) {
       let h = `<tr>${cells(l).map(c => `<th>${c}</th>`).join('')}</tr>`; i += 2;
       while (i < L.length && L[i].includes('|')) h += `<tr>${cells(L[i++]).map(c => `<td>${c}</td>`).join('')}</tr>`;
-      out.push(`<div class="tw"><table>${h}</table></div><button class="tb" data-tab>Tabloyu Excel için kopyala</button>`); continue;
+      out.push(`<div class="tw"><table>${h}</table></div><p class="tbs"><button class="tb" data-tx>Excel olarak kaydet</button><button class="tb" data-tab>Kopyala</button></p>`); continue;
     }
     const li = /^\s*([-*•]|\d+[.)])\s+(.*)/;
     if ((m = l.match(li))) {
