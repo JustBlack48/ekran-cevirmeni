@@ -20,3 +20,6 @@ async function store(f) {
 export const open = f => PC ? PC.open(f.ref) : native ? Dosya.ac({ uri: f.ref, mime: f.mime }) : window.open(f.ref);
 export const more = f => PC ? PC.reveal(f.ref) : native ? Dosya.paylas({ uri: f.ref, mime: f.mime, ad: f.name }) : 0;
 export const moreName = PC ? 'Klasörde göster' : 'Paylaş';
+const clean = n => String(n).replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 80) || 'Not';
+export async function notePdf(ad, P) { await load(); return store({ name: clean(ad) + '.pdf', mime: 'application/pdf', bytes: await window.IrgatNotPdf(ad, P) }); }
+export const saveText = (ad, ext, mime, t) => store({ name: `${clean(ad)}.${ext}`, mime, bytes: new TextEncoder().encode(t) });

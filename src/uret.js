@@ -152,3 +152,8 @@ const F = {
 };
 window.IrgatUret = async o => { const t = String(o.tur || '').toLowerCase().replace('.', ''); if (!F[t]) throw new Error('Desteklenmeyen tür: ' + o.tur); const ad = (String(o.ad || title(o) || 'Irgat dosyası').replace(new RegExp(`\\.${t}$`, 'i'), '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 80)) || 'Irgat dosyası'; return { name: `${ad}.${t}`, mime: F[t][0], bytes: await F[t][1]({ ...o, ad }) }; };
 window.IrgatDuzenle = edit;
+window.IrgatNotPdf = async (ad, P) => {
+  const K = .75, content = P.flatMap((p, i) => [{ svg: p.a, width: p.W * K, height: p.H * K, absolutePosition: { x: 0, y: 0 }, ...(i ? { pageBreak: 'before', pageOrientation: p.W > p.H ? 'landscape' : 'portrait' } : {}) }, ...p.imgs.map(m => ({ image: m.url, width: m.w * K, height: m.h * K, absolutePosition: { x: m.x * K, y: m.y * K } })), { svg: p.b, width: p.W * K, height: p.H * K, absolutePosition: { x: 0, y: 0 } }, ...p.texts.map(t => ({ text: t.t, fontSize: t.s * K, bold: !!t.b, color: t.c.slice(0, 7), opacity: t.o ?? 1, lineHeight: 1, noWrap: true, preserveLeadingSpaces: true, absolutePosition: { x: t.x * K, y: (t.y - t.s * .927) * K } }))]);
+  const g = pdfMake.createPdf({ pageSize: 'A4', pageOrientation: P[0].W > P[0].H ? 'landscape' : 'portrait', pageMargins: 0, info: { title: ad, creator: 'Irgat' }, defaultStyle: { font: 'Roboto' }, content });
+  return bytes(await new Promise((ok, no) => { const r = g.getBuffer(ok); r?.then?.(ok, no); }));
+};

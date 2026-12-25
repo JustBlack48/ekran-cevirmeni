@@ -11,6 +11,7 @@ import { show as cellText } from './table.js';
 import * as F from './save.js';
 import * as R from './remind.js';
 import { updater, version } from './update.js';
+import { initNotes } from './not/notlar.js';
 
 const $ = id => document.getElementById(id), KEY = 'irgat.v1', PC = window.irgat, CI = Capacitor.isNativePlatform() ? 'Telefon' : 'Bilgisayar';
 const S = { key: '', name: '', voice: false, memory: [], chats: [], cur: '', rem: [] };
@@ -197,10 +198,10 @@ $('recX').onclick = () => rec?.stop?.(true); $('recGo').onclick = () => rec?.sto
 $('bCam').onclick = openCam; $('bCamX').onclick = closeCam; $('bFlip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; openCam(); };
 $('bImg').onclick = () => $('file').click(); $('bAttX').onclick = () => setAtt(null);
 $('file').onchange = e => { const f = e.target.files[0]; take(f); e.target.value = ''; };
-document.addEventListener('paste', e => { const f = e.clipboardData.files[0]; if (f && S.key) { e.preventDefault(); take(f); } });
-document.addEventListener('dragover', e => e.preventDefault()); document.addEventListener('drop', e => { e.preventDefault(); if (S.key) take(e.dataTransfer.files[0]); });
+document.addEventListener('paste', e => { if (inNotes()) return N.onPaste(e); const f = e.clipboardData.files[0]; if (f && S.key) { e.preventDefault(); take(f); } });
+document.addEventListener('dragover', e => e.preventDefault()); document.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (inNotes()) return f && N.onDrop(f); if (S.key) take(f); });
 if (matchMedia('(pointer:fine)').matches) [['inp', false], ['cInp', true]].forEach(([id, c]) => $(id).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!busy && ($(id).value.trim() || (att && !c))) submit(id, c); } }));
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (rec) rec.stop?.(true); else if (!$('cam').hidden) closeCam(); else if (!$('scrim').hidden) panel(); else hush(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape' || inNotes()) return; if (rec) rec.stop?.(true); else if (!$('cam').hidden) closeCam(); else if (!$('scrim').hidden) panel(); else hush(); });
 $('bNew').onclick = () => { if (busy) return toast('Önce cevabın bitmesini bekle.'); hush(); S.cur = ''; save(); draw(); };
 $('bMenu').onclick = () => panel('side'); $('bSet').onclick = () => panel('set'); $('bSetX').onclick = $('scrim').onclick = () => panel();
 $('sName').onchange = e => { S.name = e.target.value.trim(); save(); if (!busy) draw(); }; $('sVoice').onchange = e => { S.voice = e.target.checked; save(); };
@@ -222,15 +223,19 @@ $('hiF').onsubmit = async e => {
   b.disabled = true; $('hiE').textContent = ''; const er = await checkKey(k); b.disabled = false; if (er) return $('hiE').textContent = er;
   S.key = k; $('hiK').value = ''; save(); start();
 };
-const away = () => { if (!$('cam').hidden && cam) closeCam(); rec?.stop?.(true); hush(); };
+const away = () => { N.flush(); if (!$('cam').hidden && cam) closeCam(); rec?.stop?.(true); hush(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
 if (PC) {
   document.body.classList.add('pc'); $('bScr').hidden = $('pcSet').hidden = false; $('bScr').onclick = screen;
-  PC.onHide(away); PC.onShow(() => { if (S.key) $('inp').focus(); }); PC.login().then(v => $('sBoot').checked = v); $('sBoot').onchange = e => PC.login(e.target.checked);
+  PC.onHide(away); PC.onShow(() => { if (S.key && !inNotes()) $('inp').focus(); }); PC.login().then(v => $('sBoot').checked = v); $('sBoot').onchange = e => PC.login(e.target.checked);
 }
 if (Capacitor.isNativePlatform()) App.addListener('backButton', () => {
-  if (rec) rec.stop?.(true); else if (!$('cam').hidden) closeCam(); else if (!$('scrim').hidden) panel(); else App.minimizeApp();
+  if (inNotes()) { if (!N.back()) go('sohbet'); } else if (rec) rec.stop?.(true); else if (!$('cam').hidden) closeCam(); else if (!$('scrim').hidden) panel(); else App.minimizeApp();
 });
+const inNotes = () => !$('not').hidden;
+const N = initNotes({ toast, esc, root: $('not'), remind: async (text, at) => { const r = { id: 1 + Math.floor(Math.random() * 2e9), at, text }; if (!await R.add(r).catch(e => { console.error(e); return false; })) return false; S.rem.push(r); save(); return true; } });
+function go(t) { const n = t === 'notlar'; if (n) { away(); panel(); } else N.flush(); $('not').hidden = !n; $('app').hidden = n; document.body.classList.toggle('notes', n); if (n) N.show(); else draw(); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && !b.hasAttribute('aria-current')) go(b.dataset.go); });
 function start() { $('hi').hidden = !!S.key; $('app').hidden = !S.key; draw(); goIcon(); }
 if (PC) speechSynthesis.getVoices(); // ses listesini önceden yükle
 start(); window.irgatArac = (n, a, said, ek) => runTool(n, a, { said, files: [...docs.values()], photos: [...photos.values()], ...ek }); // derleme denemesi kullanır
