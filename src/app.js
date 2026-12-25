@@ -110,7 +110,8 @@ async function send({ text = '', pic = null, audio = null, fromCam = false }) {
 let sayTok = 0;
 function hush() { sayTok++; TextToSpeech.stop().catch(() => { }); }
 async function say(t) {
-  hush(); const tok = sayTok; const parts = plain(t).match(/[^.!?\n]+[.!?]*\n*/g) || [];
+  hush(); if (PC) { const v = speechSynthesis.getVoices(); if (!v.some(x => x.lang.startsWith('tr'))) return toast('Bilgisayarda Türkçe ses yok. Windows Ayarları > Zaman ve dil > Konuşma bölümünden Türkçe sesi ekle.'); }
+  const tok = sayTok; const parts = plain(t).match(/[^.!?\n]+[.!?]*\n*/g) || [];
   try { for (const p of parts) { if (tok !== sayTok) return; if (p.trim()) await TextToSpeech.speak({ text: p.trim(), lang: 'tr-TR', rate: 1 }); } }
   catch (e) { if (tok === sayTok) { console.error(e); toast('Sesli okuma çalışmadı. ' + CI + ' ayarlarından Türkçe ses paketini yükle.'); } }
 }
@@ -210,4 +211,5 @@ if (Capacitor.isNativePlatform()) App.addListener('backButton', () => {
   if (rec) rec.stop?.(true); else if (!$('cam').hidden) closeCam(); else if (!$('scrim').hidden) panel(); else App.minimizeApp();
 });
 function start() { $('hi').hidden = !!S.key; $('app').hidden = !S.key; draw(); goIcon(); }
+if (PC) speechSynthesis.getVoices(); // ses listesini önceden yükle
 start(); R.watch(() => S.rem, due => { S.rem = S.rem.filter(r => !due.includes(r)); save(); if (!$('set').hidden) drawSet(); });
