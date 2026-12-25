@@ -44,6 +44,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Windows denemesi
+        timeout-minutes: 4
         shell: bash
         run: npx electron . --smoke 2>&1 | tee smoke.txt; test ${PIPESTATUS[0]} -eq 0
       - run: npm run exe
