@@ -1,1 +1,11 @@
-{"appId":"com.irgat.asistan","appName":"Irgat","webDir":"www"}
+{
+  "appId": "com.irgat.asistan",
+  "appName": "Irgat",
+  "webDir": "www",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_bildirim",
+      "iconColor": "#1F4A37"
+    }
+  }
+}

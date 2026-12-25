@@ -2,14 +2,15 @@
 export const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function parse(raw, done = true) {
-  let heard = ''; const keep = [];
+  let heard = ''; const keep = [], rem = [];
   let t = raw.replace(/\[DUYDUM:\s*([^\]]*)\]/g, (_, x) => { heard = heard || x.trim(); return ''; })
-    .replace(/\[HATIRLA:\s*([^\]]*)\]/g, (_, x) => { if (x.trim()) keep.push(x.trim()); return ''; });
+    .replace(/\[HATIRLA:\s*([^\]]*)\]/g, (_, x) => { if (x.trim()) keep.push(x.trim()); return ''; })
+    .replace(/\[HATIRLAT:\s*(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)\s*\|\s*([^\]]+)\]/g, (_, y, mo, d, h, mi, x) => { rem.push({ at: new Date(+y, mo - 1, +d, +h, +mi).getTime(), text: x.trim() }); return ''; });
   if (!done) { // yarım gelen işareti ekrana basma
     const i = t.lastIndexOf('[');
-    if (i >= 0 && ['[DUYDUM:', '[HATIRLA:'].some(m => t.slice(i).startsWith(m) || m.startsWith(t.slice(i)))) t = t.slice(0, i);
+    if (i >= 0 && ['[DUYDUM:', '[HATIRLA:', '[HATIRLAT:'].some(m => t.slice(i).startsWith(m) || m.startsWith(t.slice(i)))) t = t.slice(0, i);
   }
-  return { text: t.trim(), heard, keep };
+  return { text: t.trim(), heard, keep, rem };
 }
 
 const inline = s => esc(s)
@@ -30,7 +31,7 @@ export function md(src) {
     if (l.includes('|') && /^\s*\|?[\s:|-]*-[\s:|-]*$/.test(L[i + 1] || '') && L[i + 1].includes('|')) {
       let h = `<tr>${cells(l).map(c => `<th>${c}</th>`).join('')}</tr>`; i += 2;
       while (i < L.length && L[i].includes('|')) h += `<tr>${cells(L[i++]).map(c => `<td>${c}</td>`).join('')}</tr>`;
-      out.push(`<div class="tw"><table>${h}</table></div>`); continue;
+      out.push(`<div class="tw"><table>${h}</table></div><button class="tb" data-tab>Tabloyu Excel için kopyala</button>`); continue;
     }
     const li = /^\s*([-*•]|\d+[.)])\s+(.*)/;
     if ((m = l.match(li))) {

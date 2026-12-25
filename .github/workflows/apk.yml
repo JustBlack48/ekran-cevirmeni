@@ -1,13 +1,17 @@
-name: Irgat APK
+name: Irgat
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
+env:
+  SURUM: "0.4"
 jobs:
-  apk:
+  android:
     runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,15 +22,45 @@ jobs:
         env:
           KS: ${{ secrets.IRGAT_KEYSTORE }}
         run: |
-          if [ -n "$KS" ]; then echo "$KS" | base64 -d > android/app/irgat.keystore
-          else echo "::warning::IRGAT_KEYSTORE yok, gecici imza kullaniliyor"; fi
+          if [ -n "$KS" ]; then echo "$KS" | base64 -di > android/app/irgat.keystore; echo "IMZA kalici"
+          else echo "IMZA gecici"; fi
+      - name: Gemini izin kontrolu
+        run: |
+          curl -s -i -X OPTIONS -H "Origin: https://localhost" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type,x-goog-api-key" "https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:streamGenerateContent?alt=sse" | grep -iE "^HTTP|access-control" || true
       - run: npm ci
       - run: npm run build
       - run: npx cap sync android
       - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
         working-directory: android
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk Irgat.apk
-      - run: gh release create "irgat-0.3.${{ github.run_number }}" Irgat.apk --latest --title "Irgat 0.3.${{ github.run_number }}" --notes "Irgat.apk dosyasını indirip kur."
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: Irgat.apk }
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run build
+      - name: Windows denemesi
+        shell: bash
+        run: npx electron . --smoke 2>&1 | tee smoke.txt; test ${PIPESTATUS[0]} -eq 0
+      - run: npm run exe
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: actions/upload-artifact@v4
+        with: { name: exe, path: dist/Irgat-Kurulum.exe }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: deneme, path: "smoke.*" }
+  yayin:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: d }
+      - run: gh release create "irgat-$SURUM.${{ github.run_number }}" d/apk/Irgat.apk d/exe/Irgat-Kurulum.exe --latest --title "Irgat $SURUM.${{ github.run_number }}" --notes "Telefon ve tablet Irgat.apk, Windows Irgat-Kurulum.exe"
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

@@ -5,7 +5,7 @@ export function shrink(src, w, h, max, q) {
   c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', q);
 }
-export const photo = (src, w, h) => ({ full: shrink(src, w, h, 1280, .82), thumb: shrink(src, w, h, 240, .6) });
+export const photo = (src, w, h, max = 1280) => ({ full: shrink(src, w, h, max, .82), thumb: shrink(src, w, h, 240, .6) });
 
 async function toWav(blob) { // Gemini'nin kabul ettiği 16 kHz mono WAV
   const ac = new AudioContext(); const a = await ac.decodeAudioData(await blob.arrayBuffer()); ac.close();
