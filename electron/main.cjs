@@ -38,6 +38,11 @@ app.whenReady().then(async () => {
     win.setOpacity(0); await new Promise(r => setTimeout(r, 250));
     try { const s = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size }); return (s.find(x => x.display_id === String(d.id)) || s[0]).thumbnail.toDataURL(); } finally { win.setOpacity(1); win.focus(); }
   });
+  ipcMain.handle('get', async (_, u) => {
+    if (!/^https:\/\//.test(u) || /^https:\/\/(localhost|[\d.]+|\[)/i.test(u)) throw new Error('Adres uygun değil');
+    const r = await net.fetch(u, { credentials: 'omit', signal: AbortSignal.timeout(9000) }); if (!r.ok) throw new Error('HTTP ' + r.status);
+    return (await r.text()).slice(0, 3e6);
+  });
   ipcMain.handle('show', show);
   ipcMain.handle('login', (_, v) => { if (typeof v === 'boolean') app.setLoginItemSettings({ openAtLogin: v, args: ['--hidden'] }); return app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin; });
   create(); require('./guncelle.cjs')(win, () => { quitting = true; }, process.argv.includes('--smoke-update'));

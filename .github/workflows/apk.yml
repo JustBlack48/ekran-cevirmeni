@@ -6,7 +6,7 @@ on:
 permissions:
   contents: write
 env:
-  SURUM: "0.5"
+  SURUM: "0.6"
 jobs:
   android:
     runs-on: ubuntu-latest

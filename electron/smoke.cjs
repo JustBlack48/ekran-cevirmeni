@@ -9,6 +9,7 @@ module.exports = (win, app) => win.webContents.once('did-finish-load', async () 
     console.log('SMOKE', JSON.stringify(r)); if (!/^4\d\d/.test(r.gemini) || !r.secure || !r.pc || r.shot < 1000) code = 1;
     win.reload(); await new Promise(r => setTimeout(r, 2500)); fs.writeFileSync('smoke.png', (await win.webContents.capturePage()).toPNG());
     console.log('SMOKE2', await js(`document.getElementById('app').hidden+' '+document.querySelector('.empty h2')?.innerText`));
+    const t = await js(`(async()=>{let o=[];for(const [n,a] of [['hava_durumu',{yer:'İstanbul'}],['haberler',{konu:'Galatasaray'}],['haberler',{}],['doviz_kuru',{kaynak:'USD',hedef:'TRY'}],['vikipedi',{konu:'Kapadokya'}],['link_oku',{adres:'https://example.com'}]]){const r=await irgatArac(n,a,'bak https://example.com');o.push(n+' '+JSON.stringify(r.data).slice(0,230))}return o.join('\\nARAC ')})()`); console.log('ARAC ' + t); if (/"hata"/.test(t)) code = 1;
   } catch (e) { console.log('SMOKE HATA', e); code = 1; }
   app.exit(code);
 });
