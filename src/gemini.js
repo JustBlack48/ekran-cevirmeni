@@ -55,24 +55,25 @@ async function whole(model, { key, payload, onText, signal }) {
 
 let noStream = false; // akış bir kez takıldıysa uygulama kapanana kadar kullanma
 
-const ROUNDS = 4; // bir soruda en fazla araç turu
-export async function ask({ key, system, contents, said = '', onText, onStatus, signal }) {
-  const media = contents.at(-1).parts.some(p => p.inline_data), log = [], src = [], done = [];
-  const tries = [[noStream ? whole : stream, MODELS[0], true, true], [whole, MODELS[1], false, true], [whole, MODELS[2], false, false]];
+const ROUNDS = 8; // bir soruda en fazla araç turu
+export async function ask({ key, system, contents, said = '', files = [], onText, onStatus, signal }) {
+  const media = files.length > 0 || contents.at(-1).parts.some(p => p.inline_data); let table = null;
+  const log = [], src = [], done = [];
+  const tries = [[noStream ? whole : stream, MODELS[0], true, true], [whole, MODELS[1], false, true], [whole, MODELS[2], false, files.length > 0]];
   let turn = contents, acc = '', round = 0;
   for (let k = 0; k < tries.length;) {
     const [fn, model, low, tools] = tries[k];
     const payload = JSON.stringify({ system_instruction: { parts: [{ text: system }] }, contents: turn,
       ...(tools ? { tools: declarations, ...(round >= ROUNDS ? { toolConfig: { functionCallingConfig: { mode: 'NONE' } } } : {}) } : {}),
-      ...(low ? { generationConfig: { thinkingConfig: { thinkingLevel: 'minimal' } } } : {}) });
+      ...(low ? { generationConfig: { thinkingConfig: { thinkingLevel: files.length ? 'low' : 'minimal' } } } : {}) });
     try {
       const p = await fn(model, { key, payload, onText: t => onText(acc + t), signal, media });
       if (fn === whole && log[0]?.endsWith('süre doldu')) noStream = true;
       const calls = p.parts.filter(x => x.functionCall).map(x => x.functionCall);
-      if (!calls.length || round >= ROUNDS) { if (!(acc + p.text).trim()) throw new Next('boş cevap'); return { text: acc + p.text, src }; }
+      if (!calls.length || round >= ROUNDS) { if (!(acc + p.text).trim()) throw new Next('boş cevap'); return { text: acc + p.text, src, table }; }
       round++; if (p.text) acc += p.text + '\n'; onStatus?.(label(calls[0].name));
-      const out = await Promise.all(calls.slice(0, 5).map(c => runTool(c.name, c.args, said))); if (signal.aborted) throw new DOMException('Durduruldu', 'AbortError');
-      out.forEach((o, i) => { if (o.src && !src.some(s => s[1] === o.src[1])) src.push(o.src); done.push(`${calls[i].name}: ${JSON.stringify(o.data)}`); });
+      const out = await Promise.all(calls.slice(0, 5).map(c => runTool(c.name, c.args, { said, files }))); if (signal.aborted) throw new DOMException('Durduruldu', 'AbortError');
+      out.forEach((o, i) => { if (o.table?.length > 1) table = o.table; if (o.src && !src.some(s => s[1] === o.src[1])) src.push(o.src); done.push(`${calls[i].name}: ${JSON.stringify(o.data)}`); });
       turn = [...turn, { role: 'model', parts: p.parts }, { role: 'user', parts: calls.map((c, i) => ({ functionResponse: { ...(c.id ? { id: c.id } : {}), name: c.name, response: out[i]?.data || { hata: 'Çok fazla araç istendi' } } })) }];
     } catch (e) {
       if (!(e instanceof Next)) throw e;

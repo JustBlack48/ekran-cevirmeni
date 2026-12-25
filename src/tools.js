@@ -1,4 +1,6 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { query, norm } from './table.js';
+import { parts, part } from './files.js';
 const PC = window.irgat, native = Capacitor.isNativePlatform(), q = encodeURIComponent;
 
 async function get(url) {
@@ -13,7 +15,20 @@ async function get(url) {
 const json = async u => JSON.parse(await get(u));
 const SKY = { 0: 'açık', 1: 'çoğunlukla açık', 2: 'parçalı bulutlu', 3: 'kapalı', 45: 'sisli', 48: 'kırağılı sis', 51: 'hafif çisenti', 53: 'çisenti', 55: 'yoğun çisenti', 56: 'donan çisenti', 57: 'donan çisenti', 61: 'hafif yağmur', 63: 'yağmur', 65: 'kuvvetli yağmur', 66: 'donan yağmur', 67: 'donan yağmur', 71: 'hafif kar', 73: 'kar', 75: 'yoğun kar', 77: 'kar taneleri', 80: 'hafif sağanak', 81: 'sağanak', 82: 'şiddetli sağanak', 85: 'kar sağanağı', 86: 'yoğun kar sağanağı', 95: 'gök gürültülü fırtına', 96: 'dolulu fırtına', 99: 'dolulu fırtına' };
 
+const S = (d, e) => ({ type: 'STRING', description: d, ...(e ? { enum: e } : {}) });
+const pickDoc = (files, name, k) => { const L = files.filter(f => f[k]); return (name && L.find(f => norm(f.name).includes(norm(name)))) || L.at(-1); };
 const T = {
+  tablo_sorgula: {
+    say: 'Dosyanın tamamını tarıyorum', desc: 'Kullanıcının eklediği Excel/CSV dosyasının BÜTÜN satırlarını cihazda tarar: süzer, kesin sayar, toplar, gruplar, satır listeler. Türkçe harf ve büyük/küçük harf farkı önemsizdir.',
+    args: { dosya: S('Dosya adı. Boşsa son eklenen.'), sayfa: S('Sayfa adı. Boşsa ilk dolu sayfa.'), baslik_satiri: S('Başlık yanlış algılandıysa Excel satır numarası, başlık yoksa 0'),
+      filtreler: { type: 'ARRAY', description: 'Boş bırakılırsa bütün satırlar', items: { type: 'OBJECT', properties: { sutun: S('Sütun adı ya da harfi. Tüm sütunlarda aramak için *'), islem: S('Karşılaştırma', ['icerir', 'icermez', 'esit', 'bos', 'dolu', 'buyuk', 'kucuk']), deger: S('Aranan değer. Seçenekler | ile ayrılır, ör. istanbul|ist.') }, required: ['sutun', 'islem'] } },
+      baglac: S('Filtreler arası bağ', ['ve', 'veya']), hesap: S('Yapılacak hesap', ['say', 'farkli', 'topla', 'ortalama', 'enbuyuk', 'enkucuk']), hesap_sutunu: S('Hesabın sütunu'), grupla: S('Her değer için ayrı sonuç isteniyorsa sütun'), sirala: S('Sıralama sütunu'), yon: S('Sıralama yönü', ['artan', 'azalan']), goster: S('Gösterilecek satır sayısı, en fazla 100. Yalnızca sayı isteniyorsa 0.'), atla: S('Baştan atlanacak satır sayısı') }, need: [],
+    run(a, { files }) { const d = pickDoc(files, a.dosya, 'sheets'); if (!d) return { data: { hata: 'Sohbette açık tablo yok. Kullanıcıdan dosyayı yeniden eklemesini iste.' } }; const { _table, ...data } = query(d, a); return { data: { dosya: d.name, ...data }, table: _table }; }
+  },
+  dosya_parcasi: { say: 'Dosyanın devamını okuyorum', desc: 'Uzun metin/Word dosyasının istenen parçasını verir.', args: { dosya: S('Dosya adı'), parca: S('Parça numarası, 1 ile başlar') }, need: ['parca'],
+    run(a, { files }) { const d = pickDoc(files, a.dosya, 'text'), n = parseInt(a.parca); if (!d) return { data: { hata: 'Dosya yok' } }; return { data: n >= 1 && n <= parts(d) ? { parca: n, toplam: parts(d), metin: part(d, n) } : { hata: `Parça 1-${parts(d)} arası olmalı` } }; } },
+  dosyada_ara: { say: 'Dosyada arıyorum', desc: 'Uzun metin/Word dosyasının tamamında bir ifadeyi arar.', args: { dosya: S('Dosya adı'), ifade: S('Aranan ifade') }, need: ['ifade'],
+    run(a, { files }) { const d = pickDoc(files, a.dosya, 'text'); if (!d) return { data: { hata: 'Dosya yok' } }; const L = d.text.split('\n'), h = L.map((l, i) => norm(l).includes(norm(a.ifade)) ? i : -1).filter(i => i >= 0); return { data: { eslesen_satir: h.length, ornekler: h.slice(0, 40).map(i => L.slice(Math.max(0, i - 1), i + 2).join(' ').slice(0, 600)) } }; } },
   hava_durumu: {
     say: 'Hava durumuna bakıyorum', desc: 'Bir yerin şu anki hava durumunu ve 7 günlük tahminini verir.', args: { yer: 'Yalnızca şehir veya ilçe adı, ör. İstanbul' }, need: ['yer'],
     async run({ yer }) {
@@ -50,7 +65,7 @@ const T = {
   },
   link_oku: {
     say: 'Sayfayı okuyorum', desc: 'Kullanıcının mesajında yazdığı bir web adresini okur. Yalnızca kullanıcının kendi yazdığı adresler okunabilir.', args: { adres: 'Kullanıcının yazdığı tam adres' }, need: ['adres'],
-    async run({ adres }, said) {
+    async run({ adres }, { said }) {
       const url = adres.replace(/^http:/, 'https:').replace(/^(?!https:)/, 'https://'), bare = adres.replace(/^https?:\/\//, '').replace(/\/$/, '');
       if (!bare.includes('.') || !said.includes(bare)) return { data: { hata: 'Bu adresi kullanıcı yazmadı, okunamaz.' } };
       const x = new DOMParser().parseFromString(await get(url), 'text/html'); x.querySelectorAll('script,style,noscript,svg,nav,footer,header,form').forEach(n => n.remove());
@@ -60,9 +75,9 @@ const T = {
   }
 };
 
-export const declarations = [{ functionDeclarations: Object.entries(T).map(([name, t]) => ({ name, description: t.desc, parameters: { type: 'OBJECT', properties: Object.fromEntries(Object.entries(t.args).map(([k, d]) => [k, { type: 'STRING', description: d }])), required: t.need } })) }];
+export const declarations = [{ functionDeclarations: Object.entries(T).map(([name, t]) => ({ name, description: t.desc, parameters: { type: 'OBJECT', properties: Object.fromEntries(Object.entries(t.args).map(([k, d]) => [k, typeof d === 'string' ? S(d) : d])), required: t.need } })) }];
 export const label = n => T[n]?.say || 'Bakıyorum';
-export async function runTool(name, args, said) {
-  try { if (!Object.hasOwn(T, name)) return { data: { hata: 'Böyle bir araç yok' } }; return await T[name].run(args || {}, said); }
+export async function runTool(name, args, ctx) {
+  try { if (!Object.hasOwn(T, name)) return { data: { hata: 'Böyle bir araç yok' } }; return await T[name].run(args || {}, ctx); }
   catch (e) { console.error(name, e); return { data: { hata: 'Şu an ulaşılamadı: ' + e.message } }; }
 }
