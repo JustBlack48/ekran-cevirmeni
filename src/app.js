@@ -12,6 +12,7 @@ import * as F from './save.js';
 import * as R from './remind.js';
 import { updater, version } from './update.js';
 import { initNotes } from './not/notlar.js';
+import { initPlans } from './plan/planlar.js';
 
 const $ = id => document.getElementById(id), KEY = 'irgat.v1', PC = window.irgat, CI = Capacitor.isNativePlatform() ? 'Telefon' : 'Bilgisayar';
 const S = { key: '', name: '', voice: false, memory: [], chats: [], cur: '', rem: [] };
@@ -198,10 +199,10 @@ $('recX').onclick = () => rec?.stop?.(true); $('recGo').onclick = () => rec?.sto
 $('bCam').onclick = openCam; $('bCamX').onclick = closeCam; $('bFlip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; openCam(); };
 $('bImg').onclick = () => $('file').click(); $('bAttX').onclick = () => setAtt(null);
 $('file').onchange = e => { const f = e.target.files[0]; take(f); e.target.value = ''; };
-document.addEventListener('paste', e => { if (inNotes()) return N.onPaste(e); const f = e.clipboardData.files[0]; if (f && S.key) { e.preventDefault(); take(f); } });
-document.addEventListener('dragover', e => e.preventDefault()); document.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (inNotes()) return f && N.onDrop(f); if (S.key) take(f); });
+document.addEventListener('paste', e => { if (inNotes()) return N.onPaste(e); if (inPlans()) return; const f = e.clipboardData.files[0]; if (f && S.key) { e.preventDefault(); take(f); } });
+document.addEventListener('dragover', e => e.preventDefault()); document.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (inNotes()) return f && N.onDrop(f); if (S.key && !inPlans()) take(f); });
 if (matchMedia('(pointer:fine)').matches) [['inp', false], ['cInp', true]].forEach(([id, c]) => $(id).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!busy && ($(id).value.trim() || (att && !c))) submit(id, c); } }));
-document.addEventListener('keydown', e => { if (e.key !== 'Escape' || inNotes()) return; if (rec) rec.stop?.(true); else if (!$('cam').hidden) closeCam(); else if (!$('scrim').hidden) panel(); else hush(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape' || inNotes() || inPlans()) return; if (rec) rec.stop?.(true); else if (!$('cam').hidden) closeCam(); else if (!$('scrim').hidden) panel(); else hush(); });
 $('bNew').onclick = () => { if (busy) return toast('Önce cevabın bitmesini bekle.'); hush(); S.cur = ''; save(); draw(); };
 $('bMenu').onclick = () => panel('side'); $('bSet').onclick = () => panel('set'); $('bSetX').onclick = $('scrim').onclick = () => panel();
 $('sName').onchange = e => { S.name = e.target.value.trim(); save(); if (!busy) draw(); }; $('sVoice').onchange = e => { S.voice = e.target.checked; save(); };
@@ -227,14 +228,16 @@ const away = () => { N.flush(); if (!$('cam').hidden && cam) closeCam(); rec?.st
 document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
 if (PC) {
   document.body.classList.add('pc'); $('bScr').hidden = $('pcSet').hidden = false; $('bScr').onclick = screen;
-  PC.onHide(away); PC.onShow(() => { if (S.key && !inNotes()) $('inp').focus(); }); PC.login().then(v => $('sBoot').checked = v); $('sBoot').onchange = e => PC.login(e.target.checked);
+  PC.onHide(away); PC.onShow(() => { if (S.key && !inNotes() && !inPlans()) $('inp').focus(); }); PC.login().then(v => $('sBoot').checked = v); $('sBoot').onchange = e => PC.login(e.target.checked);
 }
 if (Capacitor.isNativePlatform()) App.addListener('backButton', () => {
-  if (inNotes()) { if (!N.back()) go('sohbet'); } else if (rec) rec.stop?.(true); else if (!$('cam').hidden) closeCam(); else if (!$('scrim').hidden) panel(); else App.minimizeApp();
+  if (inNotes()) { if (!N.back()) go('sohbet'); } else if (inPlans()) { if (!L.back()) go('sohbet'); } else if (rec) rec.stop?.(true); else if (!$('cam').hidden) closeCam(); else if (!$('scrim').hidden) panel(); else App.minimizeApp();
 });
-const inNotes = () => !$('not').hidden;
-const N = initNotes({ toast, esc, root: $('not'), remind: async (text, at) => { const r = { id: 1 + Math.floor(Math.random() * 2e9), at, text }; if (!await R.add(r).catch(e => { console.error(e); return false; })) return false; S.rem.push(r); save(); return true; } });
-function go(t) { const n = t === 'notlar'; if (n) { away(); panel(); } else N.flush(); $('not').hidden = !n; $('app').hidden = n; document.body.classList.toggle('notes', n); if (n) N.show(); else draw(); }
+const inNotes = () => !$('not').hidden, inPlans = () => !$('plan').hidden;
+const N = initNotes({ planData: () => L.data(), planRestore: x => L.restore(x), toast, esc, root: $('not'), remind: async (text, at) => { const r = { id: 1 + Math.floor(Math.random() * 2e9), at, text }; if (!await R.add(r).catch(e => { console.error(e); return false; })) return false; S.rem.push(r); save(); return true; } });
+const L = initPlans({ root: $('plan'), toast, esc, reminders: () => S.rem, dropReminder: id => { const r = S.rem.find(x => x.id === id); if (r) { R.drop(r); S.rem = S.rem.filter(x => x !== r); save(); } }, notes: () => N.days(), openNote: async id => { await go('notlar'); N.openId(id); }, newNote: async (k, t) => { await go('notlar'); N.newFor(k, t); } });
+async function go(t, gun) { const on = { sohbet: 'app', notlar: 'not', planlar: 'plan' }; if (t !== 'sohbet') { away(); panel(); } if (inNotes()) await N.flush(); for (const k in on) $(on[k]).hidden = k !== t; document.body.classList.toggle('notes', t === 'notlar'); document.body.classList.toggle('plans', t === 'planlar'); if (t === 'notlar') await N.show(); else if (t === 'planlar') await L.show(gun); else draw(); }
+window.addEventListener('plan-ac', e => { if (S.key) go('planlar', e.detail); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && !b.hasAttribute('aria-current')) go(b.dataset.go); });
 function start() { $('hi').hidden = !!S.key; $('app').hidden = !S.key; draw(); goIcon(); }
 if (PC) speechSynthesis.getVoices(); // ses listesini önceden yükle
@@ -243,4 +246,5 @@ K.load(docs, photos, new Set(S.chats.flatMap(c => c.msgs.map(m => m.id))));
 const check = updater((text, btn, run) => { $('up').hidden = false; $('upT').textContent = text; $('upB').hidden = !btn; $('upB').textContent = btn; $('upB').onclick = run; });
 $('upX').onclick = () => $('up').hidden = true; version().then(v => $('ver').textContent = 'Sürüm ' + v);
 $('bChk').onclick = async () => { toast('Denetleniyor'); const m = await check(true); if (m) toast(m); };
+if (Capacitor.isNativePlatform()) S.rem.filter(r => r.at > Date.now()).forEach(r => R.add(r).catch(e => console.error(e))); // güncelleme alarmları silebilir
 R.watch(() => S.rem, due => { S.rem = S.rem.filter(r => !due.includes(r)); save(); if (!$('set').hidden) drawSet(); });

@@ -22,7 +22,12 @@ const y0 = await js('nScroll.scrollTop'); sh(`adb shell input touchscreen swipe 
 console.log('NOT olay', await js('LG.length+" "+LG.slice(0,14).join(" ")+" ... "+LG.slice(-6).join(" ")'));
 const not = await js(dbq), y1 = await js('nScroll.scrollTop'); console.log('NOT kayit', not, 'parmak kaydirma', y0, y1); sh('adb exec-out screencap -p > not.png');
 const pdf = await js(`(async()=>{nPdf.click();for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,500));const o=document.querySelector('#nDlg p');if(nDlg.open&&o)return o.textContent}return 'HATA '+toast.textContent})()`); console.log('NOT pdf', pdf);
+// Planlar: gerçek hatırlatma bildirimi zamanında geliyor mu?
+sh(`adb shell pm grant ${P} android.permission.POST_NOTIFICATIONS`);
+const ne = await js(`(async()=>{const w=t=>new Promise(r=>setTimeout(r,t));nDlg.close();nBack.click();await w(1200);document.querySelector('#nLib [data-go=planlar]').click();await w(600);const d=new Date(Date.now()+100000),s=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');pQi.value=s+' ilac denemesi';pQ.requestSubmit();await w(1500);return s+' | '+pList.innerText.replace(/\\n/g,' ')+' | simdi '+new Date().toTimeString().slice(0,8)+' yukseklik '+Math.round(pGrid.getBoundingClientRect().height)})()`); console.log('PLAN', ne);
+sh('adb shell input keyevent HOME'); let geldi = ''; for (let i = 0; i < 26 && !geldi; i++) { await wait(5000); if (/ilac denemesi/.test(sh('adb shell dumpsys notification --noredact'))) geldi = sh('adb shell date +%H:%M:%S'); }
+console.log('PLAN bildirim', geldi || 'GELMEDI'); sh(`adb shell am start -n ${P}/.MainActivity`); await wait(1500);
 const kur = await js(`Capacitor.Plugins.Guncelle.kur().then(()=>'acildi',e=>'RED '+e.message)`); await wait(4000);
 const top = sh('adb shell dumpsys activity activities').match(/(topResumedActivity|mResumedActivity|ResumedActivity).*/)?.[0] || '';
 console.log('GUNCELLE', kur, top); console.log('COKME', sh('adb logcat -d -b crash').split('\n').slice(0, 15).join('\n'));
-process.exit(kur === 'acildi' && /packageinstaller/i.test(top) && /"gemini":4\d\d/.test(info) && !/"hata"/.test(d) && /pptx/.test(d) && (not.match(/k(\d+)kalem/g) || []).length === 2 && [...not.matchAll(/k(\d+)kalem/g)].every(m => +m[1] > 8) && /pdf/.test(pdf) ? 0 : 1);
+process.exit(kur === 'acildi' && /packageinstaller/i.test(top) && /"gemini":4\d\d/.test(info) && !/"hata"/.test(d) && /pptx/.test(d) && (not.match(/k(\d+)kalem/g) || []).length === 2 && [...not.matchAll(/k(\d+)kalem/g)].every(m => +m[1] > 8) && /pdf/.test(pdf) && geldi ? 0 : 1);

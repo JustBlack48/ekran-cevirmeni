@@ -3,6 +3,7 @@ const path = require('path'), { pathToFileURL } = require('url'), fs = require('
 const WWW = path.join(__dirname, '..', 'www'), HOME = 'app://irgat/', KEY = 'Control+Shift+Space', SMOKE = process.argv.includes('--smoke');
 let win, tray, quitting = false;
 
+app.commandLine.appendSwitch('lang', 'tr');
 app.setAppUserModelId('com.irgat.asistan');
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 if (!SMOKE && !app.requestSingleInstanceLock()) app.quit();

@@ -2,7 +2,7 @@
 <html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>Irgat</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="notlar.css"></head>
+<title>Irgat</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="notlar.css"><link rel="stylesheet" href="planlar.css"></head>
 <body>
 <svg hidden><defs>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h11M4 17h16"/></symbol>
@@ -25,7 +25,7 @@
 <div id="app" hidden>
   <header>
     <button class="ic" id="bMenu" aria-label="Sohbetler"><svg><use href="#i-menu"/></svg></button>
-    <nav class="tabs"><button data-go="sohbet" aria-current="page">Sohbet</button><button data-go="notlar">Notlar</button></nav><span class="gap"></span>
+    <nav class="tabs"><button data-go="sohbet" aria-current="page">Sohbet</button><button data-go="notlar">Notlar</button><button data-go="planlar">Planlar</button></nav><span class="gap"></span>
     <button class="ic" id="bNew" aria-label="Yeni sohbet"><svg><use href="#i-plus"/></svg></button>
     <button class="ic" id="bSet" aria-label="Ayarlar"><svg><use href="#i-gear"/></svg></button>
   </header>
@@ -45,6 +45,7 @@
 </div>
 
 <section id="not" hidden aria-label="Notlar"></section>
+<section id="plan" hidden aria-label="Planlar"></section>
 
 <section id="cam" hidden aria-label="Kamera">
   <video id="vid" autoplay playsinline muted></video>
