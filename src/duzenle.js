@@ -3,6 +3,7 @@ import ExcelJS from 'exceljs/dist/exceljs.min.js';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { cell } from './cells.js';
 import { norm } from './table.js';
+import { cleanXlsx } from './temiz.js';
 export const toExcel = v => { const c = cell(v); return !c ? null : c.formula ? { formula: c.formula } : c.value; };
 const cp = o => o == null ? o : JSON.parse(JSON.stringify(o));
 
@@ -17,7 +18,7 @@ async function xlsx(raw, ops) {
     else if (o.islem === 'bul_degistir') { if (!o.eski) throw new Error('eski boş'); let k = 0; (o.sayfa ? [s] : wb.worksheets).forEach(w => w.eachRow(r => r.eachCell(c => { if (typeof c.value === 'string' && c.value.includes(o.eski)) { c.value = c.value.split(o.eski).join(o.yeni ?? ''); k++; } else if (typeof c.value === 'number' && String(c.value) === String(o.eski).replace(',', '.')) { c.value = toExcel(o.yeni); k++; } }))); log.push(`"${o.eski}" ${k} hücrede değişti`); }
     else throw new Error('Excel için bilinmeyen işlem: ' + o.islem);
   }
-  wb.calcProperties.fullCalcOnLoad = true; return { bytes: new Uint8Array(await wb.xlsx.writeBuffer()), log };
+  wb.calcProperties.fullCalcOnLoad = true; return { bytes: cleanXlsx(new Uint8Array(await wb.xlsx.writeBuffer())), log };
 }
 function para(p, T, a, b) { // yazı parçalara bölünmüş olsa da bulur
   const t = [...p.getElementsByTagName(T)]; let k = 0, from = 0;

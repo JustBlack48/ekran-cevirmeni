@@ -2,6 +2,7 @@
 import ExcelJS from 'exceljs/dist/exceljs.min.js';
 import { addCharts, colName } from './grafik.js';
 import { edit } from './duzenle.js';
+import { cleanXlsx, cleanPptx } from './temiz.js';
 import { norm } from './table.js';
 import * as D from 'docx';
 import PptxGenJS from 'pptxgenjs';
@@ -46,7 +47,7 @@ async function xlsx(o) {
     (o2.vurgular || []).forEach((q, k) => { const x = colName(find(q.sutun)), ref = `${x}2:${x}${Math.max(2, end)}`, style = { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FF' + tint(hex(q.renk || '#E0A81C'), .35) } } }, v = cell(q.deger)?.value; s.addConditionalFormatting({ ref, rules: [q.kosul === 'icerir' ? { type: 'containsText', operator: 'containsText', text: String(q.deger), priority: k + 1, style } : { type: 'cellIs', operator: q.kosul === 'kucuk' ? 'lessThan' : q.kosul === 'esit' ? 'equal' : 'greaterThan', formulae: [typeof v === 'number' ? v : `"${String(v ?? '').replace(/"/g, '""')}"`], priority: k + 1, style }] }); });
     G.push((o2.grafikler || []).map(g => { const e = find(g.etiket_sutunu), D = (g.deger_sutunlari || []).map(find), m = end - 1; if (!D.length || m < 1) throw new Error('Grafik için değer sütunu gerekli'); return { tur: g.tur, baslik: g.baslik, sayfa: n, etiket: e, n: m, etiketler: R.slice(1, end).map(r => { const v = r[e]?.value; return v instanceof Date ? v.toLocaleDateString('tr-TR', { timeZone: 'UTC' }) : flat(v ?? ''); }), degerler: D.map(c => ({ ad: head[c], col: c, v: R.slice(1, end).map(r => r[c]?.formula ? solve(r[c].formula, R) : r[c]?.value) })), kolon: w + 1, renk: col }; }));
   });
-  return addCharts(new Uint8Array(await wb.xlsx.writeBuffer()), G);
+  return addCharts(cleanXlsx(new Uint8Array(await wb.xlsx.writeBuffer())), G);
 }
 
 // Sohbetteki fotoğraf: foto:1 ilk, foto:son en son eklenen
@@ -136,7 +137,7 @@ async function pptx(o) {
     else if (M2.length) { [[M, d.sol_baslik, .7], [M2, d.sag_baslik, 6.95]].forEach(([m, b, x]) => { if (b) s.addText(flat(b), { x, y, w: 5.7, h: .5, fontFace: F, fontSize: 20, bold: true, color: tc, margin: 0 }); list(s, m, x, b ? y + .65 : y, 5.7, b ? h - .65 : h, 20); }); }
     else if (M.length) list(s, M, .7, y, 11.4, h, M.length < 5 ? 26 : 23);
   });
-  return bytes(await P.write({ outputType: 'arraybuffer' }));
+  return cleanPptx(await bytes(await P.write({ outputType: 'arraybuffer' })));
 }
 
 const text = s => new TextEncoder().encode(s);
