@@ -1,7 +1,7 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { query, norm } from './table.js';
 import { parts, part } from './files.js';
-import { create } from './save.js';
+import { create, change } from './save.js';
 const PC = window.irgat, native = Capacitor.isNativePlatform(), q = encodeURIComponent;
 
 async function get(url) {
@@ -22,15 +22,24 @@ const T = {
   dosya_olustur: {
     say: 'Dosyayı hazırlıyorum', desc: 'Gerçek dosya oluşturup kullanıcının cihazına kaydeder: Excel, Word, PowerPoint, PDF, CSV, metin, HTML, JSON, XML, altyazı, takvim. Kullanıcı bir şeyi dosya yapmanı, aktarmanı ya da rapor, sunum, dilekçe, CV, tablo dosyası hazırlamanı isterse kullan. İçeriğin tamamını yaz, kısaltma.',
     args: { tur: S('Dosya türü', ['xlsx', 'docx', 'pptx', 'pdf', 'csv', 'txt', 'md', 'html', 'json', 'xml', 'srt', 'ics']), ad: S('Uzantısız dosya adı'), baslik: S('Belge ya da sunum başlığı. Dilekçe ve mektupta boş bırak.'), renk: S('İsteğe bağlı ana renk, ör. #1F4A37'),
-      icerik: S('docx, pdf, html, txt, md ve diğer metin türleri için içerik. docx ve pdf markdown kabul eder: # başlık, liste, | tablo |, **kalın**. Sağa yaslı satır "-> metin", ortalı satır "-> metin <-", yeni sayfa "\\pagebreak".'),
+      ustbilgi: S('docx/pdf: her sayfanın üstündeki yazı'), altbilgi: S('docx/pdf: her sayfanın altındaki yazı'), sayfa_no: { type: 'BOOLEAN', description: 'docx/pdf sayfa numarası' }, icindekiler: { type: 'BOOLEAN', description: 'docx/pdf içindekiler tablosu. Yalnızca uzun belgede veya istenirse.' }, yatay: { type: 'BOOLEAN', description: 'docx/pdf yatay sayfa' },
+      icerik: S('docx, pdf, html, txt, md ve diğer metin türleri için içerik. docx ve pdf markdown kabul eder: # başlık, liste, | tablo |, **kalın**. Sağa yaslı satır "-> metin", ortalı satır "-> metin <-", yeni sayfa "\\pagebreak", sohbetteki fotoğraf "![açıklama](foto:1)" (1 ilk, son en son eklenen).'),
       kaynak: S('Son tablo_sorgula sonucunun bütün satırlarını dosyaya koymak için son_sorgu. O zaman satırları yazma.', ['son_sorgu']),
-      sayfalar: { type: 'ARRAY', description: 'xlsx ve csv için sayfalar', items: { type: 'OBJECT', properties: { ad: S('Sayfa adı'), basliklar: { type: 'ARRAY', items: { type: 'STRING' } }, satirlar: { type: 'ARRAY', description: 'Başlık 1. satırdır, veriler 2. satırdan başlar. Formül = ile başlar, ör. =SUM(B2:B18)', items: { type: 'ARRAY', items: { type: 'STRING' } } } }, required: ['basliklar', 'satirlar'] } },
-      slaytlar: { type: 'ARRAY', description: 'pptx için slaytlar. Her slaytta tek fikir, en fazla 6 kısa madde. Uygun yerde tablo veya grafik kullan; sayı uydurma.', items: { type: 'OBJECT', properties: { tur: S('Slayt türü', ['kapak', 'bolum', 'madde', 'vurgu']), baslik: S('Slayt başlığı'), alt_baslik: S('Kapak, bölüm ve vurgu için'), maddeler: { type: 'ARRAY', items: { type: 'STRING' } }, sol_baslik: S('İki sütunluysa sol sütun başlığı'), sag_baslik: S('Sağ sütun başlığı'), sag_maddeler: { type: 'ARRAY', description: 'İki sütunlu slayt için sağ sütun', items: { type: 'STRING' } }, notlar: S('Konuşmacı notu'),
+      sayfalar: { type: 'ARRAY', description: 'xlsx ve csv için sayfalar', items: { type: 'OBJECT', properties: { ad: S('Sayfa adı'), basliklar: { type: 'ARRAY', items: { type: 'STRING' } }, grafikler: { type: 'ARRAY', description: 'xlsx: tablodan canlı grafik. İstenirse ya da açıkça faydalıysa.', items: { type: 'OBJECT', properties: { tur: S('Tür', ['sutun', 'cubuk', 'cizgi', 'pasta']), baslik: S('Grafik başlığı'), etiket_sutunu: S('Etiketlerin sütun başlığı'), deger_sutunlari: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['tur', 'etiket_sutunu', 'deger_sutunlari'] } },
+        acilir_listeler: { type: 'ARRAY', description: 'xlsx: hücrede seçim listesi', items: { type: 'OBJECT', properties: { sutun: S('Sütun başlığı'), secenekler: { type: 'ARRAY', items: { type: 'STRING' } } } } }, vurgular: { type: 'ARRAY', description: 'xlsx: koşula göre renklendirme', items: { type: 'OBJECT', properties: { sutun: S('Sütun başlığı'), kosul: S('Koşul', ['buyuk', 'kucuk', 'esit', 'icerir']), deger: S('Karşılaştırılan değer'), renk: S('Renk, ör. #B5533C') } } },
+        satirlar: { type: 'ARRAY', description: 'Başlık 1. satırdır, veriler 2. satırdan başlar. Formül = ile başlar, ör. =SUM(B2:B18)', items: { type: 'ARRAY', items: { type: 'STRING' } } } }, required: ['basliklar', 'satirlar'] } },
+      slaytlar: { type: 'ARRAY', description: 'pptx için slaytlar. Her slaytta tek fikir, en fazla 6 kısa madde. Uygun yerde tablo veya grafik kullan; sayı uydurma.', items: { type: 'OBJECT', properties: { tur: S('Slayt türü', ['kapak', 'bolum', 'madde', 'vurgu']), baslik: S('Slayt başlığı'), alt_baslik: S('Kapak, bölüm ve vurgu için'), maddeler: { type: 'ARRAY', items: { type: 'STRING' } }, sol_baslik: S('İki sütunluysa sol sütun başlığı'), sag_baslik: S('Sağ sütun başlığı'), sag_maddeler: { type: 'ARRAY', description: 'İki sütunlu slayt için sağ sütun', items: { type: 'STRING' } }, notlar: S('Konuşmacı notu'), foto: S('Slayta konacak sohbet fotoğrafı: 1 ilk, son en son eklenen'),
         tablo: { type: 'OBJECT', properties: { basliklar: { type: 'ARRAY', items: { type: 'STRING' } }, satirlar: { type: 'ARRAY', items: { type: 'ARRAY', items: { type: 'STRING' } } } } }, grafik: { type: 'OBJECT', properties: { tur: S('Grafik türü', ['sutun', 'cubuk', 'cizgi', 'pasta']), etiketler: { type: 'ARRAY', items: { type: 'STRING' } }, seriler: { type: 'ARRAY', items: { type: 'OBJECT', properties: { ad: S('Seri adı'), degerler: { type: 'ARRAY', items: { type: 'NUMBER' } } } } } } } }, required: ['baslik'] } } }, need: ['tur', 'ad'],
-    async run(a, { table }) {
+    async run(a, { table, photos }) {
+      a = { ...a, _fotolar: photos || [] };
       if (a.kaynak === 'son_sorgu') { if (!table) return { data: { hata: 'Önce tablo_sorgula ile sonuç al' } }; a = { ...a, sayfalar: [{ ad: a.sayfalar?.[0]?.ad || 'Liste', basliklar: table[0], satirlar: table.slice(1) }] }; }
       try { const file = await create(a); return { data: { durum: 'Dosya kaydedildi', ad: file.name }, file }; } catch (e) { console.error(e); return { data: { hata: 'Dosya oluşturulamadı: ' + e.message } }; }
     }
+  },
+  dosya_duzenle: {
+    say: 'Dosyanı düzenliyorum', desc: 'Kullanıcının eklediği .xlsx, .docx veya .pptx dosyasını biçimini koruyarak düzenler ve yeni bir kopya kaydeder. Asıl dosya değişmez.',
+    args: { dosya: S('Dosya adı. Boşsa son eklenen.'), ad: S('Yeni dosyanın adı, isteğe bağlı'), islemler: { type: 'ARRAY', items: { type: 'OBJECT', properties: { islem: S('bul_degistir hepsi için. hucre_yaz, satir_ekle (tablonun en altına, varsa toplam satırının da altına ekler), satir_sil Excel için. sona_ekle Word için.', ['bul_degistir', 'hucre_yaz', 'satir_ekle', 'satir_sil', 'sona_ekle']), sayfa: S('Excel sayfası'), hucre: S('Ör. B5'), deger: S('Yazılacak değer, formül ya da metin'), degerler: { type: 'ARRAY', description: 'satir_ekle için hücreler, soldan sağa', items: { type: 'STRING' } }, satir: S('Silinecek Excel satır numarası'), eski: S('Aranan yazı, birebir'), yeni: S('Yerine yazılacak') }, required: ['islem'] } } }, need: ['islemler'],
+    async run(a, { files }) { const d = pickDoc(files, a.dosya, 'raw'); if (!d) return { data: { hata: 'Düzenlenebilir dosya yok. .xlsx, .docx ya da .pptx dosyasını yeniden eklemesini iste.' } }; try { const r = await change(d, a.ad, a.islemler); return { data: { durum: 'Yeni kopya kaydedildi', ad: r.file.name, yapilanlar: r.log }, file: r.file }; } catch (e) { console.error(e); return { data: { hata: e.message } }; } }
   },
   tablo_sorgula: {
     say: 'Dosyanın tamamını tarıyorum', desc: 'Kullanıcının eklediği Excel/CSV dosyasının BÜTÜN satırlarını cihazda tarar: süzer, kesin sayar, toplar, gruplar, satır listeler. Türkçe harf ve büyük/küçük harf farkı önemsizdir.',
@@ -73,6 +82,7 @@ const T = {
     say: 'Vikipedi’ye bakıyorum', desc: 'Kişi, yer, kavram veya olay hakkında Türkçe Vikipedi özetini getirir.', args: { konu: 'Aranacak konu' }, need: ['konu'],
     async run({ konu }) {
       const d = await json(`https://tr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${q(konu)}&gsrlimit=3&prop=extracts%7Cinfo&exintro=1&explaintext=1&exlimit=3&inprop=url`);
+      if (d.error) throw new Error(d.error.code);
       const p = Object.values(d.query?.pages || {}).sort((a, b) => a.index - b.index); if (!p.length) return { data: { hata: 'Sonuç yok' } };
       return { src: ['Vikipedi', p[0].fullurl], data: { sonuclar: p.map(x => ({ baslik: x.title, ozet: (x.extract || '').slice(0, 2500) })) } };
     }

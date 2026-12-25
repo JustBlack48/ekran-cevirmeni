@@ -6,7 +6,7 @@ on:
 permissions:
   contents: write
 env:
-  SURUM: "0.8"
+  SURUM: "0.9"
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -47,6 +47,9 @@ jobs:
         timeout-minutes: 4
         shell: bash
         run: npx electron . --smoke 2>&1 | tee smoke.txt; test ${PIPESTATUS[0]} -eq 0
+      - name: Office dogrulamasi
+        shell: bash
+        run: dotnet run --project dogrula -- "$USERPROFILE/Downloads"
       - name: Surum numarasi
         shell: bash
         run: npm version "$SURUM.${{ github.run_number }}" --no-git-tag-version

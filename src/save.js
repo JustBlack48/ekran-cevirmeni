@@ -4,7 +4,15 @@ const load = () => lib ||= new Promise((ok, no) => { const s = document.createEl
 const b64 = u => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.onerror = no; f.readAsDataURL(new Blob([u])); });
 // Dosyayı üretip İndirilenler'e kaydeder.
 export async function create(o) {
-  await load(); const f = await window.IrgatUret(o); let ref;
+  await load(); return store(await window.IrgatUret(o));
+}
+export async function change(d, ad, ops) {
+  await load(); const e = d.name.split('.').pop(), r = await window.IrgatDuzenle(d.name, d.raw, ops), n = String(ad || d.name.slice(0, -e.length - 1) + ' (düzenlendi)').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(new RegExp(`\\.${e}$`, 'i'), '').trim().slice(0, 90) || 'Düzenlenen dosya';
+  return { log: r.log, bytes: r.bytes, file: await store({ name: `${n}.${e.toLowerCase()}`, mime: MIME[e.toLowerCase()], bytes: r.bytes }) };
+}
+const MIME = { xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' };
+async function store(f) {
+  let ref;
   if (PC) ref = await PC.save(f.name, f.bytes); else if (native) ref = (await Dosya.kaydet({ ad: f.name, mime: f.mime, veri: await b64(f.bytes) })).uri;
   else { const l = document.createElement('a'); ref = l.href = URL.createObjectURL(new Blob([f.bytes], { type: f.mime })); l.download = f.name; l.click(); }
   return { name: PC ? ref.split(/[\\/]/).pop() : f.name, mime: f.mime, ref };

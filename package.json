@@ -1,6 +1,6 @@
 {
   "name": "irgat",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,11 +14,11 @@
     "@capacitor/core": "^9.2.1",
     "@capacitor/local-notifications": "^9.0.1",
     "docx": "^9.21.0",
+    "exceljs": "^4.4.0",
     "fflate": "^0.8.4",
     "pdfmake": "^0.3.16",
     "pptxgenjs": "^4.0.1",
-    "read-excel-file": "^9.3.32",
-    "write-excel-file": "^4.1.23"
+    "read-excel-file": "^9.3.32"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.1",

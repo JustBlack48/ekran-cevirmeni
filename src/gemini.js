@@ -57,7 +57,7 @@ async function whole(model, { key, payload, onText, signal, slow }) {
 let noStream = false; // akış bir kez takıldıysa uygulama kapanana kadar kullanma
 
 const ROUNDS = 8; // bir soruda en fazla araç turu
-export async function ask({ key, system, contents, said = '', files = [], prev = null, slow = false, onText, onStatus, signal }) {
+export async function ask({ key, system, contents, said = '', files = [], prev = null, photos = [], slow = false, onText, onStatus, signal }) {
   const media = files.length > 0 || contents.at(-1).parts.some(p => p.inline_data); let table = null; const made = [];
   const log = [], src = [], done = [];
   const tries = [[noStream ? whole : stream, MODELS[0], true, true], [whole, MODELS[1], false, true], [whole, MODELS[2], false, slow || files.length > 0]];
@@ -73,7 +73,7 @@ export async function ask({ key, system, contents, said = '', files = [], prev =
       const calls = p.parts.filter(x => x.functionCall).map(x => x.functionCall);
       if (!calls.length || round >= ROUNDS) { if (!(acc + p.text).trim() && !made.length) throw new Next('boş cevap'); return { text: acc + p.text, src, table, made }; }
       round++; if (p.text) acc += p.text + '\n'; onStatus?.(label(calls[0].name));
-      const out = []; for (const c of calls.slice(0, 6)) { const o = await runTool(c.name, c.args, { said, files, table: table || prev }); if (o.table?.length > 1) table = o.table; if (o.file) made.push(o.file); out.push(o); } if (signal.aborted) throw new DOMException('Durduruldu', 'AbortError');
+      const out = []; for (const c of calls.slice(0, 6)) { const o = await runTool(c.name, c.args, { said, files, table: table || prev, photos }); if (o.table?.length > 1) table = o.table; if (o.file) made.push(o.file); out.push(o); } if (signal.aborted) throw new DOMException('Durduruldu', 'AbortError');
       out.forEach((o, i) => { if (o.src && !src.some(s => s[1] === o.src[1])) src.push(o.src); done.push(`${calls[i].name}: ${JSON.stringify(o.data)}`); });
       turn = [...turn, { role: 'model', parts: p.parts }, { role: 'user', parts: calls.map((c, i) => ({ functionResponse: { ...(c.id ? { id: c.id } : {}), name: c.name, response: out[i]?.data || { hata: 'Çok fazla araç istendi' } } })) }];
     } catch (e) {

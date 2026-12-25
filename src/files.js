@@ -23,7 +23,7 @@ export async function readFile(f) {
   try {
     if (['xlsx', 'xlsm', 'csv'].includes(ext)) {
       const sheets = ext === 'csv' ? [sheet('CSV', csv(await plainText(f)))] : (await readExcelFile(f)).map(s => sheet(s.sheet, s.data));
-      return sheets.some(s => s.rows.length) ? { name: f.name, sheets } : Promise.reject(bad('Dosyada okunacak satır bulunamadı.'));
+      return sheets.some(s => s.rows.length) ? { name: f.name, sheets, ...(ext === 'xlsx' ? { raw: new Uint8Array(await f.arrayBuffer()) } : {}) } : Promise.reject(bad('Dosyada okunacak satır bulunamadı.'));
     }
     if (ext === 'pptx') { const z = unzipSync(new Uint8Array(await f.arrayBuffer()), { filter: x => /^ppt\/slides\/slide\d+\.xml$/.test(x.name) }); t = Object.keys(z).sort((a, b) => a.match(/\d+/) - b.match(/\d+/)).map((k, i) => `## Slayt ${i + 1}\n` + [...new DOMParser().parseFromString(strFromU8(z[k]), 'text/xml').getElementsByTagName('a:p')].map(p => [...p.getElementsByTagName('a:t')].map(n => n.textContent).join('')).filter(Boolean).join('\n')).join('\n\n'); }
     else if (ext === 'docx') t = docx(await f.arrayBuffer());
@@ -31,7 +31,7 @@ export async function readFile(f) {
   } catch (e) { if (e.say) throw e; console.error(e); throw bad('Dosya okunamadı. Bozuk ya da şifreli olabilir.'); }
   if (t === undefined) throw bad('Bu dosya türünü açamıyorum. Fotoğraf, PDF, Excel (.xlsx), Word (.docx), PowerPoint (.pptx), CSV veya metin seç.');
   if (!t.trim()) throw bad('Dosyada okunacak yazı bulunamadı.');
-  return { name: f.name, text: t };
+  return { name: f.name, text: t, ...(['docx', 'pptx'].includes(ext) ? { raw: new Uint8Array(await f.arrayBuffer()) } : {}) };
 }
 
 // Belgenin modele giden hali. Uzunsa önizleme gider, kalanına araçlarla ulaşılır.

@@ -6,3 +6,5 @@ dist/
 electron/guncelle.cjs
 dist2/
 /b.txt
+dogrula/bin/
+dogrula/obj/
