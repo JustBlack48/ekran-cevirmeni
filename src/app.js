@@ -6,6 +6,7 @@ import { ask, checkKey } from './gemini.js';
 import { photo, record } from './media.js';
 import { readFile } from './files.js';
 import * as R from './remind.js';
+import { updater, version } from './update.js';
 
 const $ = id => document.getElementById(id), KEY = 'irgat.v1', PC = window.irgat, CI = Capacitor.isNativePlatform() ? 'Telefon' : 'Bilgisayar';
 const S = { key: '', name: '', voice: false, memory: [], chats: [], cur: '', rem: [] };
@@ -212,4 +213,8 @@ if (Capacitor.isNativePlatform()) App.addListener('backButton', () => {
 });
 function start() { $('hi').hidden = !!S.key; $('app').hidden = !S.key; draw(); goIcon(); }
 if (PC) speechSynthesis.getVoices(); // ses listesini önceden yükle
-start(); R.watch(() => S.rem, due => { S.rem = S.rem.filter(r => !due.includes(r)); save(); if (!$('set').hidden) drawSet(); });
+start();
+const check = updater((text, btn, run) => { $('up').hidden = false; $('upT').textContent = text; $('upB').hidden = !btn; $('upB').textContent = btn; $('upB').onclick = run; });
+$('upX').onclick = () => $('up').hidden = true; version().then(v => $('ver').textContent = 'Sürüm ' + v);
+$('bChk').onclick = async () => { toast('Denetleniyor'); const m = await check(true); if (m) toast(m); };
+R.watch(() => S.rem, due => { S.rem = S.rem.filter(r => !due.includes(r)); save(); if (!$('set').hidden) drawSet(); });

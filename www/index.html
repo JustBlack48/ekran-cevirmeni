@@ -30,6 +30,7 @@
   </header>
   <main id="log" aria-live="polite"></main>
   <footer>
+    <div id="up" hidden role="status"><span id="upT"></span><button id="upB"></button><button class="ic" id="upX" aria-label="Gizle"><svg><use href="#i-x"/></svg></button></div>
     <div id="att" hidden><img alt="Eklenen fotoğraf"><span id="attN"></span><button class="ic" id="bAttX" aria-label="Eki kaldır"><svg><use href="#i-x"/></svg></button></div>
     <div class="bar" id="bar">
       <button class="ic" id="bCam" aria-label="Kamerayı aç"><svg><use href="#i-cam"/></svg></button>
@@ -75,6 +76,7 @@
   <form id="memF" class="inl"><input id="memI" placeholder="Hatırlanacak bir şey yaz" autocomplete="off"><button>Ekle</button></form>
   <h3>Gemini anahtarı</h3>
   <form id="keyF" class="inl"><input id="keyI" type="password" placeholder="Yeni anahtar" autocomplete="off"><button>Değiştir</button></form>
+  <h3>Güncelleme</h3><div class="vr"><span id="ver"></span><button id="bChk">Şimdi denetle</button></div>
   <button class="danger" id="bWipe">Tüm sohbetleri sil</button>
 </aside>
 

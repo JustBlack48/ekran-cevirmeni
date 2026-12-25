@@ -40,7 +40,7 @@ app.whenReady().then(async () => {
   });
   ipcMain.handle('show', show);
   ipcMain.handle('login', (_, v) => { if (typeof v === 'boolean') app.setLoginItemSettings({ openAtLogin: v, args: ['--hidden'] }); return app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin; });
-  create();
+  create(); require('./guncelle.cjs')(win, () => { quitting = true; }, process.argv.includes('--smoke-update'));
   if (SMOKE) return require('./smoke.cjs')(win, app);
   tray = new Tray(nativeImage.createFromPath(path.join(WWW, 'icon.png')).resize({ width: 16, height: 16 })); tray.setToolTip('Irgat'); tray.on('click', toggle);
   tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Irgat’ı aç (Ctrl+Shift+Boşluk)', click: show }, { label: 'Çıkış', click: () => app.quit() }]));

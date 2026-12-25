@@ -1,10 +1,10 @@
 {
   "name": "irgat",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/app.js --bundle --minify --format=iife --target=chrome100 --outfile=www/app.js",
+    "build": "esbuild src/app.js --bundle --minify --format=iife --target=chrome100 --outfile=www/app.js && esbuild electron/guncelle.src.cjs --bundle --platform=node --external:electron --minify --outfile=electron/guncelle.cjs",
     "exe": "electron-builder --win --publish never"
   },
   "dependencies": {
@@ -21,6 +21,7 @@
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
     "esbuild": "^0.28.2"
   },
   "main": "electron/main.cjs",
@@ -32,6 +33,7 @@
     "files": [
       "electron/**",
       "www/**",
+      "!electron/*.src.cjs",
       "!node_modules/**"
     ],
     "directories": {
@@ -51,6 +53,10 @@
     "electronLanguages": [
       "tr",
       "en-US"
-    ]
+    ],
+    "publish": {
+      "provider": "generic",
+      "url": "https://github.com/JustBlack48/ekran-cevirmeni/releases/latest/download/"
+    }
   }
 }

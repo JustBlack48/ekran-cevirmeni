@@ -6,7 +6,7 @@ on:
 permissions:
   contents: write
 env:
-  SURUM: "0.4"
+  SURUM: "0.5"
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -47,21 +47,41 @@ jobs:
         timeout-minutes: 4
         shell: bash
         run: npx electron . --smoke 2>&1 | tee smoke.txt; test ${PIPESTATUS[0]} -eq 0
+      - name: Surum numarasi
+        shell: bash
+        run: npm version "$SURUM.${{ github.run_number }}" --no-git-tag-version
       - run: npm run exe
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
       - uses: actions/upload-artifact@v4
-        with: { name: exe, path: dist/Irgat-Kurulum.exe }
+        with: { name: exe, path: "dist/*.*" }
+      - name: Guncelleme denemesi (0.0.1 surumunden)
+        timeout-minutes: 8
+        shell: bash
+        run: bash electron/deneme.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: deneme, path: "smoke.*" }
+  telefon:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, target: google_apis, arch: x86_64, script: node android/deneme.mjs }
   yayin:
-    needs: [android, windows]
+    needs: [android, windows, telefon]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with: { path: d }
-      - run: gh release create "irgat-$SURUM.${{ github.run_number }}" d/apk/Irgat.apk d/exe/Irgat-Kurulum.exe --latest --title "Irgat $SURUM.${{ github.run_number }}" --notes "Telefon ve tablet Irgat.apk, Windows Irgat-Kurulum.exe"
+      - run: gh release create "irgat-$SURUM.${{ github.run_number }}" d/apk/Irgat.apk d/exe/Irgat-Kurulum.exe d/exe/Irgat-Kurulum.exe.blockmap d/exe/latest.yml --latest --title "Irgat $SURUM.${{ github.run_number }}" --notes "Telefon ve tablet Irgat.apk, Windows Irgat-Kurulum.exe"
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

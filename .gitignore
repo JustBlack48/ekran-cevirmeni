@@ -3,3 +3,6 @@ node_modules/
 *.keystore
 dist/
 /smoke.*
+electron/guncelle.cjs
+dist2/
+/b.txt
